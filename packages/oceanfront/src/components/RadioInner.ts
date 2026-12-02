@@ -70,11 +70,6 @@ export const RadioInner = defineComponent({
               name: props.name,
               type: 'radio',
               value: props.value,
-              'aria-readonly':
-                props.mode &&
-                ['readonly', 'locked', 'static'].includes(props.mode)
-                  ? 'true'
-                  : undefined,
               'aria-invalid': props.invalid ? 'true' : undefined,
               'aria-description': props.ariaDescription || undefined,
               ...hooks

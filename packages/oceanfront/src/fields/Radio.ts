@@ -113,36 +113,15 @@ export const OfRadioField = defineComponent({
       return res
     })
     const slots = {
+      fixedContent: () => selectedItemText.value,
       interactiveContent: () => {
-        if (props.mode === 'fixed')
-          return [
-            h(
-              'div',
-              {
-                role: 'textbox',
-                class: [
-                  'of-field-content-text',
-                  'of--align-' + (props.align || 'start')
-                ],
-                id: inputId.value,
-                ref: elt,
-                tabindex: -1,
-                'aria-label':
-                  fieldCtx.ariaLabel ?? props.label ?? stateValue.value ?? ' ',
-                'aria-disabled': 'true',
-                'aria-readonly': 'true',
-                'aria-invalid': props.invalid ? 'true' : undefined,
-                ...hooks
-              },
-              selectedItemText.value
-            )
-          ]
         return h(
           'div',
           {
             class: ['radio-group', gridClass(props.grid)],
             role: 'radiogroup',
-            'aria-label': fieldCtx.ariaLabel ?? props.label ?? undefined
+            'aria-label': fieldCtx.ariaLabel ?? props.label ?? undefined,
+            'aria-readonly': fieldCtx.inputReadonly ? 'true' : undefined
           },
           [
             items.value.map((item: any, index: number) =>
