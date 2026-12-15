@@ -13,10 +13,26 @@
   flex-direction: column;
 
   .of-kanban-columns {
+    position: relative;
     display: flex;
     gap: 16px;
+    width: max-content;
+    min-width: 100%;
     height: 100%;
     min-height: 200px;
+
+    .of-kanban-column-reorder-indicator {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      margin-left: -1px;
+      background: var(--of-kanban-board-drop-indicator-bg);
+      pointer-events: none;
+      z-index: 2;
+      left: var(--of-kanban-column-indicator-x, 0px);
+      visibility: var(--of-kanban-column-indicator-visible, hidden);
+    }
 
     .of-kanban-column {
       flex: 1;
@@ -26,7 +42,30 @@
       border-radius: 3px;
       display: flex;
       flex-direction: column;
-      transition: all 0.3s ease;
+      transition:
+        min-width 0.3s ease,
+        max-width 0.3s ease,
+        flex 0.3s ease,
+        height 0.3s ease,
+        max-height 0.3s ease;
+
+      &.of--column-draggable {
+        .of-kanban-column-header {
+          cursor: grab;
+          user-select: none;
+          -webkit-user-select: none;
+
+          .of-kanban-column-actions,
+          .of-kanban-column-actions * {
+            cursor: pointer;
+            user-select: auto;
+          }
+        }
+      }
+
+      &.of--is-dragging {
+        opacity: 0.5;
+      }
 
       &.of-is-collapsed {
         min-width: 48px;
@@ -641,6 +680,51 @@
         }
       }
     }
+  }
+
+  &.of--is-reordering-columns {
+    cursor: grabbing;
+    user-select: none;
+
+    .of-kanban-column.of--column-draggable {
+      .of-kanban-column-header,
+      .of-kanban-column-actions,
+      .of-kanban-column-actions * {
+        cursor: grabbing;
+        user-select: none;
+      }
+    }
+
+    .of-kanban-column-content,
+    .of-kanban-column-footer,
+    .of-kanban-card {
+      pointer-events: none;
+    }
+
+    .of-kanban-card-actions {
+      visibility: hidden;
+    }
+  }
+
+  .of-kanban-column-drag-ghost {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    max-width: 240px;
+    padding: 8px 12px;
+    border-radius: 3px;
+    background: var(--of-color-surface);
+    color: var(--of-color-on-surface);
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.12);
+    font-family: Roboto, sans-serif;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    left: var(--of-kanban-column-ghost-x, 0px);
+    top: var(--of-kanban-column-ghost-y, 0px);
   }
 }
 

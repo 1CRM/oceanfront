@@ -3,12 +3,23 @@
     class="of-kanban-column"
     role="region"
     :aria-labelledby="columnHeadingId"
-    :class="{ 'of-is-collapsed': isCollapsed }"
+    :class="{
+      'of-is-collapsed': isCollapsed,
+      'of--column-draggable': columnsDraggable,
+      'of--is-dragging': draggedColumnId === column.id
+    }"
+    :aria-grabbed="columnsDraggable ? draggedColumnId === column.id : undefined"
     @dragend="handleDragEnd"
     @touchend="handleDragEnd"
     @click="handleColumnClick"
   >
-    <div class="of-kanban-column-header">
+    <div
+      class="of-kanban-column-header"
+      draggable="false"
+      :aria-roledescription="
+        columnsDraggable ? lang.kanbanDragColumn : undefined
+      "
+    >
       <div class="of-kanban-column-title">
         <h3 :id="columnHeadingId">{{ column.title }}</h3>
         <span class="of-kanban-column-count">
@@ -242,6 +253,14 @@ export default defineComponent({
     isCollapsed: {
       type: Boolean,
       default: false
+    },
+    columnsDraggable: {
+      type: Boolean,
+      default: false
+    },
+    draggedColumnId: {
+      type: String,
+      default: undefined
     },
     dependenciesEnabled: {
       type: Boolean,
@@ -561,10 +580,12 @@ export default defineComponent({
     }
 
     const handleCardClick = (card: IKanbanCard) => {
+      if (props.draggedColumnId) return
       emit('card-click', card)
     }
 
     const handleCardHoverChange = (card: IKanbanCard, isHovering: boolean) => {
+      if (props.draggedColumnId) return
       emit('card-hover-change', card, isHovering)
     }
 
