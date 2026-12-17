@@ -1,11 +1,13 @@
 <template>
   <div
     class="of-kanban-board"
+    :class="{ 'of--is-reordering-columns': !!draggedColumnId }"
     role="region"
     :aria-label="lang.kanbanBoard"
     @blur="handleBlur"
     tabindex="-1"
     ref="boardRef"
+    @click.capture="consumeColumnDragClick"
     @click="handleBoardClick"
   >
     <kanban-filters
@@ -40,10 +42,17 @@
     </kanban-filters>
 
     <div
+      ref="columnsRef"
       class="of-kanban-columns"
       role="group"
       :aria-label="lang.kanbanColumns"
+      @pointerdown="handleColumnPointerDown"
     >
+      <div
+        v-show="draggedColumnId"
+        class="of-kanban-column-reorder-indicator"
+        aria-hidden="true"
+      />
       <kanban-column
         v-for="column in filteredColumns"
         :key="column.id"
@@ -51,6 +60,8 @@
         :column="column"
         :menu-items="columnMenuItems"
         :card-menu-items="cardMenuItems"
+        :columns-draggable="columnReorderEnabled"
+        :dragged-column-id="draggedColumnId"
         :dragged-card-id="draggedCardId"
         :selected-card-id="selectedCardId"
         :active-column-id="activeColumnId"
@@ -103,6 +114,13 @@
         </template>
       </kanban-column>
     </div>
+    <div
+      v-show="draggedColumnId"
+      class="of-kanban-column-drag-ghost"
+      aria-hidden="true"
+    >
+      {{ columnDragGhostTitle }}
+    </div>
   </div>
 </template>
 
@@ -128,6 +146,7 @@ import type {
   KanbanCardId,
   KanbanDependenciesConfig
 } from './types'
+import { createColumnReorderController } from './utils/columnReorder'
 import { Item } from '../../lib/items_list'
 import { getCollapsedColumns, saveCollapsedState } from './utils'
 import {
@@ -197,6 +216,10 @@ export default defineComponent({
       type: Object as PropType<Record<string, boolean>>,
       default: () => ({})
     },
+    columnsDraggable: {
+      type: Boolean,
+      default: false
+    },
     // Incremented by the parent on every full board reload (loadInitialData).
     // Causes the IntersectionObserver to re-setup so that already-visible columns
     // re-fire column-enter-viewport even though their column IDs haven't changed.
@@ -221,12 +244,16 @@ export default defineComponent({
     'load-previous',
     'column-enter-viewport',
     'column-leave-viewport',
-    'column-expanded'
+    'column-expanded',
+    'column-moved'
   ] as const,
   setup(props, { emit }) {
     const lang = useLanguage()
     const boardRef = ref<HTMLElement>()
+    const columnsRef = ref<HTMLElement>()
     const draggedCardId = ref<string | number | undefined>(undefined)
+    const draggedColumnId = ref<string | undefined>(undefined)
+    const columnDragGhostTitle = ref('')
     const selectedCardId = ref<string | number | undefined>(undefined)
     const hoveredCardKey = ref<string | null>(null)
     const collapsedColumns = ref<string[]>([])
@@ -317,6 +344,39 @@ export default defineComponent({
         }
       })
     })
+
+    const columnReorderEnabled = computed(
+      () => props.columnsDraggable && filteredColumns.value.length > 1
+    )
+
+    const columnReorder = createColumnReorderController<IKanbanColumn>({
+      getBoard: () => boardRef.value ?? null,
+      getColumnsEl: () => columnsRef.value ?? null,
+      getColumns: () => props.columns,
+      isEnabled: () => columnReorderEnabled.value,
+      isCardDragging: () => !!draggedCardId.value,
+      onDraggingChange: (columnId, title) => {
+        draggedColumnId.value = columnId
+        columnDragGhostTitle.value = title
+        hoveredCardKey.value = null
+      },
+      onMove: (columns, event) => {
+        emit('update:columns', columns)
+        emit('column-moved', event)
+      }
+    })
+
+    watch(
+      [
+        () => props.columns.map((column) => column.id).join('\0'),
+        () => props.columnsDraggable
+      ],
+      () => {
+        if (!props.columnsDraggable || columnReorder.isDragging()) {
+          columnReorder.cancel()
+        }
+      }
+    )
 
     const selectedTags = computed(() => Array.from(currentFilters.tags))
 
@@ -492,7 +552,7 @@ export default defineComponent({
       toDependencyKey(getCardId.value(card))
 
     const handleCardHoverChange = (card: IKanbanCard, isHovering: boolean) => {
-      if (!dependenciesEnabled.value) return
+      if (!dependenciesEnabled.value || draggedColumnId.value) return
       if (!isHovering) {
         hoveredCardKey.value = null
         return
@@ -907,6 +967,7 @@ export default defineComponent({
     })
 
     onUnmounted(() => {
+      columnReorder.cancel()
       window.removeEventListener('click', handleWindowClick)
       window.removeEventListener('dragend', handleWindowDragEnd)
       columnObserver.value?.disconnect()
@@ -935,7 +996,11 @@ export default defineComponent({
     return {
       lang,
       boardRef,
+      columnsRef,
       draggedCardId,
+      draggedColumnId,
+      columnDragGhostTitle,
+      columnReorderEnabled,
       selectedCardId,
       assignees,
       tags,
@@ -963,7 +1028,9 @@ export default defineComponent({
       handleLoadMore,
       handleLoadPrevious,
       handleColumnCollapse,
-      removeTag
+      removeTag,
+      handleColumnPointerDown: columnReorder.onPointerDown,
+      consumeColumnDragClick: columnReorder.onClickCapture
     }
   }
 })

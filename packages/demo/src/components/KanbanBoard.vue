@@ -5,6 +5,7 @@
 
     <of-kanban-board
       v-model:columns="columns"
+      columns-draggable
       :column-menu-items="columnMenuItems"
       :card-menu-items="cardMenuItems"
       :dependencies="{
@@ -76,6 +77,7 @@ export default defineComponent({
     const sampleCode = `
 <of-kanban-board
   v-model:columns="columns"
+  columns-draggable
   :column-menu-items="columnMenuItems"
   :card-menu-items="cardMenuItems"
   :has-more-cards="columnHasMore"
@@ -85,6 +87,7 @@ export default defineComponent({
     getEdges: (card) => (card.dependsOnId ? [{ toId: card.dependsOnId }] : [])
   }"
   @column-menu-item-click="handleColumnMenuItemClick"
+  @column-moved="handleColumnMoved"
   @card-moved="handleCardMoved"
   @add-card="handleAddCard"
   @card-click="handleCardClick"

@@ -61,6 +61,7 @@ const defaults = {
   kanbanFilterByTag: 'Filter by tag',
   kanbanUntitledCard: 'Untitled card',
   kanbanColumnCards: 'Cards',
+  kanbanDragColumn: 'Drag to reorder column',
 
   fieldModeLocked: 'Locked. Editing is temporarily unavailable.',
   fieldModeReadonly: 'Read-only.',
