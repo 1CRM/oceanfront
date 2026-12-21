@@ -244,6 +244,41 @@ describe('Kanban column reorder', () => {
     wrapper.unmount()
   })
 
+  test('keeps filtered-out cards when columns are reordered', async () => {
+    const source: IKanbanColumn[] = [
+      {
+        id: 'a',
+        title: 'Alpha',
+        cards: [
+          { id: 'c1', title: 'One', order: 0, tags: ['Bug'] },
+          { id: 'hidden', title: 'Hidden', order: 1, tags: ['Feature'] }
+        ]
+      },
+      { id: 'b', title: 'Beta', cards: [] },
+      { id: 'c', title: 'Gamma', cards: [] }
+    ]
+    const wrapper = mountBoard({
+      columns: source,
+      disableInternalFilters: false
+    })
+    await wrapper.get('[aria-label="Filter by tag Bug"]').trigger('click')
+    await nextTick()
+    expect(wrapper.text()).not.toContain('Hidden')
+    layout(wrapper, spread(3))
+    const header = wrapper.findAll('.of-kanban-column-header')[0].element
+    pointer(header, 'pointerdown', 40, 80)
+    pointer(window, 'pointermove', 52, 80)
+    pointer(window, 'pointermove', 1000, 80)
+    pointer(window, 'pointerup', 1000, 80)
+    await nextTick()
+    const updated = wrapper
+      .emitted('update:columns')
+      ?.at(-1)?.[0] as IKanbanColumn[]
+    expect(updated.map((column) => column.id)).toEqual(['b', 'c', 'a'])
+    expect(updated[2].cards?.map((card) => card.id)).toEqual(['c1', 'hidden'])
+    wrapper.unmount()
+  })
+
   test('shows the drop line on the first column when inserting at the start', async () => {
     const wrapper = mountBoard()
     layout(wrapper, spread(3))
@@ -469,6 +504,36 @@ describe('Kanban column reorder', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(boardClick(header).defaultPrevented).toBe(false)
     wrapper.unmount()
+  })
+
+  test('clears the click-guard timer when the board unmounts', () => {
+    const setSpy = vi.spyOn(window, 'setTimeout')
+    const clearSpy = vi.spyOn(window, 'clearTimeout')
+    const lastGuardTimer = () => {
+      const index = setSpy.mock.calls.findLastIndex((call) => call[1] === 0)
+      return index >= 0 ? setSpy.mock.results[index]?.value : undefined
+    }
+
+    const afterDrop = mountBoard()
+    layout(afterDrop, spread(3))
+    const dropHeader = afterDrop.get('.of-kanban-column-header').element
+    pointer(dropHeader, 'pointerdown', 40, 80)
+    pointer(window, 'pointermove', 80, 80)
+    pointer(window, 'pointerup', 80, 80)
+    const dropTimer = lastGuardTimer()
+    expect(dropTimer).toBeDefined()
+    afterDrop.unmount()
+    expect(clearSpy).toHaveBeenCalledWith(dropTimer)
+
+    const duringDrag = mountBoard()
+    layout(duringDrag, spread(3))
+    const dragHeader = duringDrag.get('.of-kanban-column-header').element
+    pointer(dragHeader, 'pointerdown', 40, 80)
+    pointer(window, 'pointermove', 80, 80)
+    duringDrag.unmount()
+    const dragTimer = lastGuardTimer()
+    expect(dragTimer).toBeDefined()
+    expect(clearSpy).toHaveBeenCalledWith(dragTimer)
   })
 
   test('does not cancel the next click after Escape, pointercancel, or an outside release', async () => {

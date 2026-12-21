@@ -483,6 +483,12 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
     holdTimer = 0
   }
 
+  const clearIgnoreClick = () => {
+    window.clearTimeout(ignoreClickTimer)
+    ignoreClickTimer = 0
+    ignoreClick = false
+  }
+
   const unlockSelection = () => {
     if (previousUserSelect === null) return
     document.body.style.userSelect = previousUserSelect
@@ -557,6 +563,7 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
 
   const reset = (wasActive: boolean) => {
     clearHold()
+    clearIgnoreClick()
     stopScroll()
     listeners?.abort()
     listeners = null
@@ -800,9 +807,10 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
     cancel: () => {
       if (keyboard) {
         clearKeyboard(true)
-        return
+      } else {
+        finish(false)
       }
-      finish(false)
+      clearIgnoreClick()
     }
   }
 }

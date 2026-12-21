@@ -399,7 +399,7 @@ export default defineComponent({
     const columnReorder = createColumnReorderController<IKanbanColumn>({
       getBoard: () => boardRef.value ?? null,
       getColumnsEl: () => columnsRef.value ?? null,
-      getColumns: () => props.columns,
+      getColumns: () => filteredColumns.value,
       isEnabled: () => columnReorderEnabled.value,
       isCardDragging: () => !!draggedCardId.value,
       onDraggingChange: (columnId, title) => {
@@ -408,7 +408,13 @@ export default defineComponent({
         hoveredCardKey.value = null
       },
       onMove: (columns, event) => {
-        emit('update:columns', columns)
+        const byId = new Map(
+          props.columns.map((column) => [String(column.id), column])
+        )
+        emit(
+          'update:columns',
+          columns.map((column) => byId.get(String(column.id)) ?? column)
+        )
         emit('column-moved', event)
       }
     })
