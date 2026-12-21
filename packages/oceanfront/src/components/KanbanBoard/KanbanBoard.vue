@@ -1,13 +1,28 @@
 <template>
   <div
     class="of-kanban-board"
+    :class="{
+      'of--is-reordering-columns': !!draggedColumnId,
+      'of--is-keyboard-reordering-columns': keyboardColumnReorder
+    }"
     role="region"
     :aria-label="lang.kanbanBoard"
     @blur="handleBlur"
     tabindex="-1"
     ref="boardRef"
+    @click.capture="consumeColumnDragClick"
     @click="handleBoardClick"
   >
+    <div
+      v-if="columnReorderEnabled"
+      :id="columnReorderHintId"
+      class="of-sr-only"
+    >
+      {{ lang.kanbanReorderColumnHint }}
+    </div>
+    <div class="of-sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ columnReorderAnnouncement }}
+    </div>
     <kanban-filters
       v-if="!disableInternalFilters"
       :assignees="assignees"
@@ -40,10 +55,17 @@
     </kanban-filters>
 
     <div
+      ref="columnsRef"
       class="of-kanban-columns"
       role="group"
       :aria-label="lang.kanbanColumns"
+      @pointerdown="handleColumnPointerDown"
     >
+      <div
+        v-show="draggedColumnId"
+        class="of-kanban-column-reorder-indicator"
+        aria-hidden="true"
+      />
       <kanban-column
         v-for="column in filteredColumns"
         :key="column.id"
@@ -51,6 +73,9 @@
         :column="column"
         :menu-items="columnMenuItems"
         :card-menu-items="cardMenuItems"
+        :columns-draggable="columnReorderEnabled"
+        :column-reorder-hint-id="columnReorderHintId"
+        :dragged-column-id="draggedColumnId"
         :dragged-card-id="draggedCardId"
         :selected-card-id="selectedCardId"
         :active-column-id="activeColumnId"
@@ -88,6 +113,7 @@
         @load-more="handleLoadMore"
         @load-previous="handleLoadPrevious"
         @collapse-toggle="handleColumnCollapse"
+        @column-reorder-keydown="handleColumnReorderKeydown"
       >
         <template #card-title="slotProps">
           <slot name="card-title" :card="slotProps.card" />
@@ -102,6 +128,13 @@
           <slot name="create-button" />
         </template>
       </kanban-column>
+    </div>
+    <div
+      v-show="draggedColumnId && !keyboardColumnReorder"
+      class="of-kanban-column-drag-ghost"
+      aria-hidden="true"
+    >
+      {{ columnDragGhostTitle }}
     </div>
   </div>
 </template>
@@ -128,6 +161,7 @@ import type {
   KanbanCardId,
   KanbanDependenciesConfig
 } from './types'
+import { createColumnReorderController } from './utils/columnReorder'
 import { Item } from '../../lib/items_list'
 import { getCollapsedColumns, saveCollapsedState } from './utils'
 import {
@@ -197,6 +231,10 @@ export default defineComponent({
       type: Object as PropType<Record<string, boolean>>,
       default: () => ({})
     },
+    columnsDraggable: {
+      type: Boolean,
+      default: false
+    },
     // Incremented by the parent on every full board reload (loadInitialData).
     // Causes the IntersectionObserver to re-setup so that already-visible columns
     // re-fire column-enter-viewport even though their column IDs haven't changed.
@@ -221,12 +259,18 @@ export default defineComponent({
     'load-previous',
     'column-enter-viewport',
     'column-leave-viewport',
-    'column-expanded'
+    'column-expanded',
+    'column-moved'
   ] as const,
   setup(props, { emit }) {
     const lang = useLanguage()
     const boardRef = ref<HTMLElement>()
+    const columnsRef = ref<HTMLElement>()
     const draggedCardId = ref<string | number | undefined>(undefined)
+    const draggedColumnId = ref<string | undefined>(undefined)
+    const keyboardColumnReorder = ref(false)
+    const columnDragGhostTitle = ref('')
+    const columnReorderAnnouncement = ref('')
     const selectedCardId = ref<string | number | undefined>(undefined)
     const hoveredCardKey = ref<string | null>(null)
     const collapsedColumns = ref<string[]>([])
@@ -317,6 +361,157 @@ export default defineComponent({
         }
       })
     })
+
+    const columnReorderEnabled = computed(
+      () => props.columnsDraggable && filteredColumns.value.length > 1
+    )
+    const columnReorderHintId = computed(
+      () => `of-kanban-${props.id}-column-reorder-hint`
+    )
+
+    const fillLang = (
+      template: string,
+      vars: Record<string, string | number>
+    ) =>
+      template.replace(/\{(\w+)\}/g, (_, key: string) =>
+        String(vars[key] ?? '')
+      )
+
+    const announceColumnReorder = (message: string) => {
+      columnReorderAnnouncement.value = message
+    }
+
+    const focusColumnTitle = (columnId: string) => {
+      nextTick(() => {
+        const selector = `.of-kanban-column[data-column-id="${CSS.escape(
+          String(columnId)
+        )}"] h3`
+        ;(
+          boardRef.value?.querySelector(selector) as HTMLElement | null
+        )?.focus()
+      })
+    }
+
+    const columnTitleById = (columnId: string) =>
+      props.columns.find((column) => String(column.id) === String(columnId))
+        ?.title ?? columnId
+
+    const columnReorder = createColumnReorderController<IKanbanColumn>({
+      getBoard: () => boardRef.value ?? null,
+      getColumnsEl: () => columnsRef.value ?? null,
+      getColumns: () => filteredColumns.value,
+      isEnabled: () => columnReorderEnabled.value,
+      isCardDragging: () => !!draggedCardId.value,
+      onDraggingChange: (columnId, title) => {
+        draggedColumnId.value = columnId
+        columnDragGhostTitle.value = title
+        hoveredCardKey.value = null
+      },
+      onMove: (columns, event) => {
+        const byId = new Map(
+          props.columns.map((column) => [String(column.id), column])
+        )
+        emit(
+          'update:columns',
+          columns.map((column) => byId.get(String(column.id)) ?? column)
+        )
+        emit('column-moved', event)
+      }
+    })
+
+    watch(
+      [
+        () => props.columns.map((column) => column.id).join('\0'),
+        () => props.columnsDraggable
+      ],
+      () => {
+        if (!props.columnsDraggable || columnReorder.isDragging()) {
+          columnReorder.cancel()
+        }
+      }
+    )
+
+    watch(draggedColumnId, (columnId) => {
+      if (!columnId) keyboardColumnReorder.value = false
+    })
+
+    /** Keyboard grab, arrow move, Space/Enter drop, and Escape cancel for columns. */
+    const handleColumnReorderKeydown = (
+      event: KeyboardEvent,
+      columnId: string
+    ) => {
+      if (!columnReorderEnabled.value) return
+      const key = event.key
+      const grabbedId = columnReorder.keyboardColumnId()
+
+      if (!grabbedId) {
+        if (key !== ' ' && key !== 'Enter') return
+        event.preventDefault()
+        if (!columnReorder.beginKeyboard(columnId)) return
+        keyboardColumnReorder.value = true
+        announceColumnReorder(
+          fillLang(lang.value.kanbanColumnGrabbed, {
+            column: columnTitleById(columnId)
+          })
+        )
+        return
+      }
+
+      if (key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        columnReorder.cancel()
+        announceColumnReorder(lang.value.kanbanColumnReorderCancelled)
+        focusColumnTitle(grabbedId)
+        return
+      }
+
+      if (grabbedId !== columnId) return
+
+      if (key === ' ' || key === 'Enter') {
+        event.preventDefault()
+        const toIndex = columnReorder.commitKeyboard()
+        keyboardColumnReorder.value = false
+        if (toIndex != null) {
+          announceColumnReorder(
+            fillLang(lang.value.kanbanColumnDropped, {
+              column: columnTitleById(columnId),
+              position: toIndex + 1,
+              total: props.columns.length
+            })
+          )
+        }
+        focusColumnTitle(columnId)
+        return
+      }
+
+      if (key !== 'ArrowLeft' && key !== 'ArrowRight') return
+      event.preventDefault()
+      const rtl =
+        !!columnsRef.value &&
+        getComputedStyle(columnsRef.value).direction === 'rtl'
+      const visualStep = key === 'ArrowRight' ? 1 : -1
+      const toIndex = columnReorder.nudgeKeyboard(
+        rtl ? -visualStep : visualStep
+      )
+      if (toIndex == null) return
+      announceColumnReorder(
+        fillLang(lang.value.kanbanColumnMovedTo, {
+          column: columnTitleById(columnId),
+          position: toIndex + 1,
+          total: props.columns.length
+        })
+      )
+    }
+
+    const handleKeyboardReorderWindowKey = (event: KeyboardEvent) => {
+      if (!columnReorder.isKeyboardDragging() || event.key !== 'Escape') return
+      const grabbedId = columnReorder.keyboardColumnId()
+      event.preventDefault()
+      columnReorder.cancel()
+      announceColumnReorder(lang.value.kanbanColumnReorderCancelled)
+      if (grabbedId) focusColumnTitle(grabbedId)
+    }
 
     const selectedTags = computed(() => Array.from(currentFilters.tags))
 
@@ -492,7 +687,7 @@ export default defineComponent({
       toDependencyKey(getCardId.value(card))
 
     const handleCardHoverChange = (card: IKanbanCard, isHovering: boolean) => {
-      if (!dependenciesEnabled.value) return
+      if (!dependenciesEnabled.value || draggedColumnId.value) return
       if (!isHovering) {
         hoveredCardKey.value = null
         return
@@ -903,12 +1098,15 @@ export default defineComponent({
       collapsedColumns.value = getCollapsedColumns(storageKey.value).map(String)
       window.addEventListener('click', handleWindowClick)
       window.addEventListener('dragend', handleWindowDragEnd)
+      window.addEventListener('keydown', handleKeyboardReorderWindowKey)
       setupColumnObserver()
     })
 
     onUnmounted(() => {
+      columnReorder.cancel()
       window.removeEventListener('click', handleWindowClick)
       window.removeEventListener('dragend', handleWindowDragEnd)
+      window.removeEventListener('keydown', handleKeyboardReorderWindowKey)
       columnObserver.value?.disconnect()
       pendingExpandChecks.forEach((timeoutId) => {
         window.clearTimeout(timeoutId)
@@ -935,7 +1133,14 @@ export default defineComponent({
     return {
       lang,
       boardRef,
+      columnsRef,
       draggedCardId,
+      draggedColumnId,
+      keyboardColumnReorder,
+      columnDragGhostTitle,
+      columnReorderEnabled,
+      columnReorderHintId,
+      columnReorderAnnouncement,
       selectedCardId,
       assignees,
       tags,
@@ -963,7 +1168,10 @@ export default defineComponent({
       handleLoadMore,
       handleLoadPrevious,
       handleColumnCollapse,
-      removeTag
+      removeTag,
+      handleColumnPointerDown: columnReorder.onPointerDown,
+      consumeColumnDragClick: columnReorder.onClickCapture,
+      handleColumnReorderKeydown
     }
   }
 })

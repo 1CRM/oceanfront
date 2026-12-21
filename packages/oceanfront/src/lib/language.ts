@@ -61,6 +61,14 @@ const defaults = {
   kanbanFilterByTag: 'Filter by tag',
   kanbanUntitledCard: 'Untitled card',
   kanbanColumnCards: 'Cards',
+  kanbanDragColumn: 'Reorder column',
+  kanbanReorderColumnHint:
+    'Press Space to grab this column, then use the left and right arrow keys to move it. Press Space again to drop, or Escape to cancel. You can also drag the column header.',
+  kanbanColumnGrabbed:
+    '{column} grabbed. Use arrow keys to move, Space to drop, Escape to cancel.',
+  kanbanColumnMovedTo: '{column} moved to position {position} of {total}.',
+  kanbanColumnDropped: '{column} dropped at position {position} of {total}.',
+  kanbanColumnReorderCancelled: 'Column reorder cancelled.',
 
   fieldModeLocked: 'Locked. Editing is temporarily unavailable.',
   fieldModeReadonly: 'Read-only.',

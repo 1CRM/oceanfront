@@ -45,6 +45,13 @@ export interface CardMovedEvent {
   newOrder: number
 }
 
+export interface ColumnMovedEvent {
+  columnId: string
+  fromIndex: number
+  toIndex: number
+  order: string[]
+}
+
 export interface IKanbanCardAssignee {
   id: string | number
   name: string

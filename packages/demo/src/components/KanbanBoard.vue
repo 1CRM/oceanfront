@@ -5,6 +5,7 @@
 
     <of-kanban-board
       v-model:columns="columns"
+      columns-draggable
       :column-menu-items="columnMenuItems"
       :card-menu-items="cardMenuItems"
       :dependencies="{
@@ -15,6 +16,7 @@
       }"
       search-input-placeholder="Search by keyword..."
       @column-menu-item-click="handleColumnMenuItemClick"
+      @column-moved="handleColumnMoved"
       @card-moved="handleCardMoved"
       @add-card="handleAddCard"
       @card-click="handleCardClick"
@@ -67,6 +69,7 @@ import type {
   IKanbanCard,
   IKanbanColumn,
   CardMovedEvent,
+  ColumnMovedEvent,
   IKanbanProject,
   IKanbanCardAssignee
 } from 'oceanfront'
@@ -76,6 +79,7 @@ export default defineComponent({
     const sampleCode = `
 <of-kanban-board
   v-model:columns="columns"
+  columns-draggable
   :column-menu-items="columnMenuItems"
   :card-menu-items="cardMenuItems"
   :has-more-cards="columnHasMore"
@@ -85,6 +89,7 @@ export default defineComponent({
     getEdges: (card) => (card.dependsOnId ? [{ toId: card.dependsOnId }] : [])
   }"
   @column-menu-item-click="handleColumnMenuItemClick"
+  @column-moved="handleColumnMoved"
   @card-moved="handleCardMoved"
   @add-card="handleAddCard"
   @card-click="handleCardClick"
@@ -331,6 +336,11 @@ export default defineComponent({
       // Your backend update logic here if needed
     }
 
+    const handleColumnMoved = (event: ColumnMovedEvent) => {
+      console.log('Column moved:', event)
+      // Your backend update logic here if needed
+    }
+
     const handleAddCard = (columnId: string) => {
       console.log('Add card to column:', columnId)
     }
@@ -411,6 +421,7 @@ export default defineComponent({
       columnMenuItems,
       cardMenuItems,
       handleColumnMenuItemClick,
+      handleColumnMoved,
       handleCardMoved,
       handleAddCard,
       handleCardClick,
