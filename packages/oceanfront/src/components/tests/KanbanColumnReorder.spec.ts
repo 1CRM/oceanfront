@@ -778,4 +778,87 @@ describe('Kanban column reorder', () => {
     expect(wrapper.emitted('column-moved')).toBeUndefined()
     wrapper.unmount()
   })
+
+  test('exposes a keyboard grab handle and does not use aria-grabbed', () => {
+    const wrapper = mountBoard()
+    const title = wrapper.get('.of-kanban-column-title h3')
+    expect(title.attributes('tabindex')).toBe('0')
+    expect(title.attributes('aria-roledescription')).toBe('Reorder column')
+    expect(wrapper.find('[aria-grabbed]').exists()).toBe(false)
+    const locked = mountBoard({ columnsDraggable: false })
+    expect(
+      locked.get('.of-kanban-column-title h3').attributes('tabindex')
+    ).toBeUndefined()
+    wrapper.unmount()
+    locked.unmount()
+  })
+
+  test('reorders a column with Space and arrow keys', async () => {
+    const wrapper = mount(KanbanBoard, {
+      attachTo: document.body,
+      props: {
+        id: 'column-reorder-spec',
+        columns: columns(),
+        disableInternalFilters: true,
+        columnsDraggable: true
+      }
+    })
+    layout(wrapper, spread(3))
+    const title = wrapper.findAll('.of-kanban-column-title h3')[0]
+    await title.trigger('keydown', { key: ' ' })
+    await nextTick()
+    expect(wrapper.get('.of-kanban-board').classes()).toContain(
+      'of--is-keyboard-reordering-columns'
+    )
+    expect(wrapper.findAll('.of-kanban-column')[0].classes()).toContain(
+      'of--is-dragging'
+    )
+    await title.trigger('keydown', { key: 'ArrowRight' })
+    await title.trigger('keydown', { key: 'ArrowRight' })
+    await nextTick()
+    expect(
+      wrapper
+        .get('.of-kanban-board')
+        .element.style.getPropertyValue('--of-kanban-column-indicator-visible')
+    ).toBe('visible')
+    await title.trigger('keydown', { key: ' ' })
+    await nextTick()
+    expect(wrapper.emitted('column-moved')?.[0]?.[0]).toMatchObject({
+      columnId: 'a',
+      fromIndex: 0,
+      toIndex: 2,
+      order: ['b', 'c', 'a']
+    })
+    expect(wrapper.find('.of--is-dragging').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('cancels a keyboard reorder with Escape and ignores a drop in place', async () => {
+    const escaped = mountBoard()
+    layout(escaped, spread(3))
+    const title = escaped.findAll('.of-kanban-column-title h3')[0]
+    await title.trigger('keydown', { key: 'Enter' })
+    await title.trigger('keydown', { key: 'ArrowRight' })
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true
+      })
+    )
+    await nextTick()
+    expect(escaped.emitted('column-moved')).toBeUndefined()
+    expect(escaped.find('.of--is-dragging').exists()).toBe(false)
+    escaped.unmount()
+
+    const inplace = mountBoard()
+    layout(inplace, spread(3))
+    const same = inplace.findAll('.of-kanban-column-title h3')[0]
+    await same.trigger('keydown', { key: ' ' })
+    await same.trigger('keydown', { key: ' ' })
+    await nextTick()
+    expect(inplace.emitted('column-moved')).toBeUndefined()
+    expect(inplace.emitted('update:columns')).toBeUndefined()
+    inplace.unmount()
+  })
 })

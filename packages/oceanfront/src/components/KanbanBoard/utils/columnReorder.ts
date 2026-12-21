@@ -53,6 +53,44 @@ export function moveListItem<T>(
   return next
 }
 
+/**
+ * Drop line for a known destination index after the moved column is removed.
+ * RTL places index 0 on the right.
+ */
+export function resolveColumnDropToIndex(
+  boxes: readonly ColumnBox[],
+  fromIndex: number,
+  toIndex: number,
+  rtl = false
+): ColumnDropTarget | null {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= boxes.length ||
+    toIndex >= boxes.length ||
+    fromIndex === toIndex ||
+    boxes.length < 2
+  ) {
+    return null
+  }
+
+  const visual = [...boxes].sort((a, b) => a.left - b.left || a.index - b.index)
+  const others = visual.filter((box) => box.index !== fromIndex)
+  if (!others.length) return null
+
+  const slot = rtl ? others.length - toIndex : toIndex
+  if (slot < 0 || slot > others.length) return null
+
+  const anchorX =
+    slot <= 0
+      ? others[0].left - COLUMN_GAP / 2
+      : slot >= others.length
+        ? others[others.length - 1].right + COLUMN_GAP / 2
+        : (others[slot - 1].right + others[slot].left) / 2
+
+  return { toIndex, anchorX }
+}
+
 /** Null while the pointer stays in the dragged column. RTL places index 0 on the right. */
 export function resolveColumnDrop(
   clientX: number,
@@ -224,6 +262,14 @@ export type ColumnReorderController = {
   onPointerDown: (event: PointerEvent) => void
   onClickCapture: (event: MouseEvent) => void
   isDragging: () => boolean
+  isKeyboardDragging: () => boolean
+  keyboardColumnId: () => string | undefined
+  /** Starts a keyboard grab. Returns false when reorder is unavailable. */
+  beginKeyboard: (columnId: string) => boolean
+  /** Moves the keyboard drop index. Returns the new index, or null when idle. */
+  nudgeKeyboard: (delta: number) => number | null
+  /** Drops the keyboard-grabbed column. Returns the destination index. */
+  commitKeyboard: () => number | null
   /** Ends the gesture without emitting a move. */
   cancel: () => void
 }
@@ -322,6 +368,11 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
   options: ColumnReorderControllerOptions<T>
 ): ColumnReorderController {
   let gesture: ColumnGesture | null = null
+  let keyboard: {
+    columnId: string
+    fromIndex: number
+    toIndex: number
+  } | null = null
   let listeners: AbortController | null = null
   let holdTimer = 0
   let scrollFrame = 0
@@ -408,6 +459,55 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
     if (previousUserSelect === null) return
     document.body.style.userSelect = previousUserSelect
     previousUserSelect = null
+  }
+
+  const paintKeyboard = () => {
+    const columnsEl = options.getColumnsEl()
+    const board = options.getBoard()
+    if (!keyboard || !columnsEl || !board) return
+    setCss(cssVars.ghostX, null)
+    setCss(cssVars.ghostY, null)
+    const boxes = readAlignedColumnBoxes(columnsEl, options.getColumns())
+    if (!boxes) {
+      setCss(cssVars.indicatorVisible, 'hidden')
+      return
+    }
+    const rtl = getComputedStyle(columnsEl).direction === 'rtl'
+    const target = resolveColumnDropToIndex(
+      boxes,
+      keyboard.fromIndex,
+      keyboard.toIndex,
+      rtl
+    )
+    if (!target) {
+      setCss(cssVars.indicatorVisible, 'hidden')
+      return
+    }
+    const columnsRect = columnsEl.getBoundingClientRect()
+    const boardRect = board.getBoundingClientRect()
+    const trackWidth = columnIndicatorTrackWidth(
+      columnsRect.left,
+      columnsRect.width,
+      boxes
+    )
+    setCss(
+      cssVars.indicatorX,
+      `${clampColumnIndicatorLeft(
+        target.anchorX,
+        columnsRect.left,
+        trackWidth,
+        boardRect.left,
+        boardRect.right
+      )}px`
+    )
+    setCss(cssVars.indicatorVisible, 'visible')
+  }
+
+  const clearKeyboard = (notify: boolean) => {
+    if (!keyboard) return
+    keyboard = null
+    clearCss()
+    if (notify) options.onDraggingChange(undefined, '')
   }
 
   const reset = (wasActive: boolean) => {
@@ -518,7 +618,62 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
     finish(false)
   }
 
+  const beginKeyboard = (columnId: string): boolean => {
+    if (
+      !options.isEnabled() ||
+      options.isCardDragging() ||
+      gesture ||
+      keyboard
+    ) {
+      return false
+    }
+    const columns = options.getColumns()
+    const fromIndex = columns.findIndex(
+      (column) => String(column.id) === String(columnId)
+    )
+    if (fromIndex < 0 || columns.length < 2) return false
+    keyboard = { columnId, fromIndex, toIndex: fromIndex }
+    options.onDraggingChange(columnId, columns[fromIndex].title)
+    paintKeyboard()
+    return true
+  }
+
+  const nudgeKeyboard = (delta: number): number | null => {
+    if (!keyboard) return null
+    if (delta) {
+      const last = options.getColumns().length - 1
+      keyboard.toIndex = clamp(keyboard.toIndex + delta, 0, last)
+      paintKeyboard()
+      const columnsEl = options.getColumnsEl()
+      const columnEl = columnsEl?.querySelectorAll<HTMLElement>(
+        ':scope > .of-kanban-column'
+      )[keyboard.toIndex]
+      if (typeof columnEl?.scrollIntoView === 'function') {
+        columnEl.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+      }
+    }
+    return keyboard.toIndex
+  }
+
+  const commitKeyboard = (): number | null => {
+    if (!keyboard) return null
+    const { columnId, fromIndex, toIndex } = keyboard
+    keyboard = null
+    clearCss()
+    options.onDraggingChange(undefined, '')
+    if (fromIndex === toIndex) return toIndex
+    const next = moveListItem(options.getColumns(), fromIndex, toIndex)
+    options.onMove(next, {
+      columnId,
+      fromIndex,
+      toIndex,
+      order: next.map((column) => column.id)
+    })
+    return toIndex
+  }
+
   const onPointerDown = (event: PointerEvent) => {
+    if (keyboard) clearKeyboard(true)
     if (!options.isEnabled() || options.isCardDragging() || gesture) return
     if (event.button !== 0 || event.isPrimary === false) return
     const columnId = columnIdFromPointerTarget(event.target)
@@ -567,7 +722,18 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
   return {
     onPointerDown,
     onClickCapture,
-    isDragging: () => !!gesture?.active,
-    cancel: () => finish(false)
+    isDragging: () => !!gesture?.active || !!keyboard,
+    isKeyboardDragging: () => !!keyboard,
+    keyboardColumnId: () => keyboard?.columnId,
+    beginKeyboard,
+    nudgeKeyboard,
+    commitKeyboard,
+    cancel: () => {
+      if (keyboard) {
+        clearKeyboard(true)
+        return
+      }
+      finish(false)
+    }
   }
 }

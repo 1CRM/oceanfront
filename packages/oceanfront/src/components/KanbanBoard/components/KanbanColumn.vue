@@ -8,20 +8,23 @@
       'of--column-draggable': columnsDraggable,
       'of--is-dragging': draggedColumnId === column.id
     }"
-    :aria-grabbed="columnsDraggable ? draggedColumnId === column.id : undefined"
     @dragend="handleDragEnd"
     @touchend="handleDragEnd"
     @click="handleColumnClick"
   >
-    <div
-      class="of-kanban-column-header"
-      draggable="false"
-      :aria-roledescription="
-        columnsDraggable ? lang.kanbanDragColumn : undefined
-      "
-    >
+    <div class="of-kanban-column-header" draggable="false">
       <div class="of-kanban-column-title">
-        <h3 :id="columnHeadingId">{{ column.title }}</h3>
+        <h3
+          :id="columnHeadingId"
+          :tabindex="columnsDraggable ? 0 : undefined"
+          :aria-roledescription="
+            columnsDraggable ? lang.kanbanDragColumn : undefined
+          "
+          :aria-describedby="columnsDraggable ? columnReorderHintId : undefined"
+          @keydown="handleColumnTitleKeydown"
+        >
+          {{ column.title }}
+        </h3>
         <span class="of-kanban-column-count">
           {{ column.total || column.cards?.length || 0 }}
           <template v-if="column.limit"> / {{ column.limit }} </template>
@@ -262,6 +265,10 @@ export default defineComponent({
       type: String,
       default: undefined
     },
+    columnReorderHintId: {
+      type: String,
+      default: undefined
+    },
     dependenciesEnabled: {
       type: Boolean,
       default: false
@@ -306,7 +313,8 @@ export default defineComponent({
     'load-more': null,
     'load-previous': null,
     'collapse-toggle': (_columnId: string) => true,
-    'card-hover-change': (_card: IKanbanCard, _isHovering: boolean) => true
+    'card-hover-change': (_card: IKanbanCard, _isHovering: boolean) => true,
+    'column-reorder-keydown': (_event: KeyboardEvent, _columnId: string) => true
   },
 
   setup(props, { emit }) {
@@ -589,6 +597,12 @@ export default defineComponent({
       emit('card-hover-change', card, isHovering)
     }
 
+    /** Forwards title keys so the board can grab, move, drop, or cancel a column. */
+    const handleColumnTitleKeydown = (event: KeyboardEvent) => {
+      if (!props.columnsDraggable) return
+      emit('column-reorder-keydown', event, props.column.id)
+    }
+
     const handleColumnClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement
 
@@ -805,6 +819,7 @@ export default defineComponent({
       handleCardHoverChange,
       handleDragEnd,
       handleColumnClick,
+      handleColumnTitleKeydown,
       handleCardTouchHover,
       handleCardTouchDrop
     }

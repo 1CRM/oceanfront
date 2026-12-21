@@ -148,6 +148,11 @@
             white-space: nowrap;
             min-width: 0;
             flex: 1;
+
+            &:focus-visible {
+              @include of-focus-visible-ring;
+              border-radius: 3px;
+            }
           }
 
           .of-kanban-column-count {
@@ -703,6 +708,12 @@
 
     .of-kanban-card-actions {
       visibility: hidden;
+    }
+  }
+
+  &.of--is-keyboard-reordering-columns {
+    .of-kanban-column-drag-ghost {
+      display: none;
     }
   }
 

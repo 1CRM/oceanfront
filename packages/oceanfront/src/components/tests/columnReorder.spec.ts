@@ -5,6 +5,7 @@ import {
   getEdgeScrollDelta,
   moveListItem,
   resolveColumnDrop,
+  resolveColumnDropToIndex,
   type ColumnBox
 } from '../KanbanBoard/utils/columnReorder'
 
@@ -104,6 +105,25 @@ describe('resolveColumnDrop', () => {
     expect(orderAfter(3, 0, 2)).toEqual([1, 2, 0])
     expect(resolveColumnDrop(400, boxes, 2, true)?.toIndex).toBe(0)
     expect(orderAfter(3, 2, 0)).toEqual([2, 0, 1])
+  })
+
+  test('places the drop line at the same anchors as a pointer drop to that index', () => {
+    const boxes = row(3)
+    expect(resolveColumnDropToIndex(boxes, 0, 2)).toEqual(
+      resolveColumnDrop(boxes[2].right + 20, boxes, 0)
+    )
+    expect(resolveColumnDropToIndex(boxes, 2, 0)).toEqual(
+      resolveColumnDrop(boxes[0].left + 1, boxes, 2)
+    )
+    expect(resolveColumnDropToIndex(boxes, 1, 1)).toBeNull()
+    const rtlBoxes = [
+      box(0, 232, 100, 'a'),
+      box(1, 116, 100, 'b'),
+      box(2, 0, 100, 'c')
+    ]
+    expect(resolveColumnDropToIndex(rtlBoxes, 0, 2, true)).toEqual(
+      resolveColumnDrop(10, rtlBoxes, 0, true)
+    )
   })
 
   test('returns null for a single column, an empty board, and a bad pointer', () => {
