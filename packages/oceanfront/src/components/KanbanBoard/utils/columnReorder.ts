@@ -244,6 +244,7 @@ type ColumnGesture = {
   x: number
   y: number
   active: boolean
+  captureEl: HTMLElement | null
 }
 
 export type ColumnReorderControllerOptions<
@@ -510,17 +511,52 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
     if (notify) options.onDraggingChange(undefined, '')
   }
 
+  const releasePointer = (drag: ColumnGesture | null) => {
+    const el = drag?.captureEl
+    if (!drag || !el || typeof el.releasePointerCapture !== 'function') return
+    if (
+      typeof el.hasPointerCapture === 'function' &&
+      !el.hasPointerCapture(drag.pointerId)
+    ) {
+      return
+    }
+    try {
+      el.releasePointerCapture(drag.pointerId)
+    } catch {
+      return
+    }
+  }
+
   const reset = (wasActive: boolean) => {
     clearHold()
     stopScroll()
     listeners?.abort()
     listeners = null
+    releasePointer(gesture)
     const board = options.getBoard()
     if (board) board.style.touchAction = ''
     clearCss()
     unlockSelection()
     gesture = null
     if (wasActive) options.onDraggingChange(undefined, '')
+  }
+
+  const capturePointer = (drag: ColumnGesture) => {
+    const el = drag.captureEl
+    if (!el || typeof el.setPointerCapture !== 'function' || !listeners) return
+    try {
+      el.setPointerCapture(drag.pointerId)
+    } catch {
+      return
+    }
+    el.addEventListener(
+      'lostpointercapture',
+      (event: PointerEvent) => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return
+        finish(false)
+      },
+      { signal: listeners.signal }
+    )
   }
 
   const begin = (x: number, y: number) => {
@@ -548,6 +584,7 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
     }
     paint(x, y)
     queueScroll()
+    capturePointer(drag)
   }
 
   /** Suppresses the click from this pointerup. Clears next task if none is dispatched. */
@@ -690,7 +727,11 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
       startY: event.clientY,
       x: event.clientX,
       y: event.clientY,
-      active: false
+      active: false,
+      captureEl:
+        event.currentTarget instanceof HTMLElement
+          ? event.currentTarget
+          : options.getBoard()
     }
     listeners = new AbortController()
     const { signal } = listeners

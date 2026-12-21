@@ -718,6 +718,78 @@ describe('Kanban column reorder', () => {
     swiped.unmount()
   })
 
+  test('captures the pointer when a column drag begins and restores selection after release', async () => {
+    const wrapper = mountBoard()
+    layout(wrapper, spread(3))
+    const columnsEl = wrapper.get('.of-kanban-columns').element as HTMLElement
+    const captured = new Set<number>()
+    columnsEl.setPointerCapture = (pointerId: number) => {
+      captured.add(pointerId)
+    }
+    columnsEl.hasPointerCapture = (pointerId: number) => captured.has(pointerId)
+    columnsEl.releasePointerCapture = (pointerId: number) => {
+      captured.delete(pointerId)
+    }
+
+    const header = wrapper.get('.of-kanban-column-header').element
+    pointer(header, 'pointerdown', 40, 80)
+    expect([...captured]).toEqual([])
+    pointer(window, 'pointermove', 52, 80)
+    await nextTick()
+    expect([...captured]).toEqual([1])
+    expect(document.body.style.userSelect).toBe('none')
+    expect(wrapper.find('.of--is-dragging').exists()).toBe(true)
+
+    pointer(window, 'pointerup', 52, 80)
+    await nextTick()
+    expect([...captured]).toEqual([])
+    expect(document.body.style.userSelect).toBe('')
+    expect(wrapper.find('.of--is-dragging').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('clears the drag when pointer capture is lost without pointerup', async () => {
+    const wrapper = mountBoard()
+    layout(wrapper, spread(3))
+    const columnsEl = wrapper.get('.of-kanban-columns').element as HTMLElement
+    const captured = new Set<number>()
+    columnsEl.setPointerCapture = (pointerId: number) => {
+      captured.add(pointerId)
+    }
+    columnsEl.hasPointerCapture = (pointerId: number) => captured.has(pointerId)
+    columnsEl.releasePointerCapture = (pointerId: number) => {
+      captured.delete(pointerId)
+    }
+
+    pointer(
+      wrapper.get('.of-kanban-column-header').element,
+      'pointerdown',
+      40,
+      80
+    )
+    pointer(window, 'pointermove', 600, 80)
+    await nextTick()
+    expect(document.body.style.userSelect).toBe('none')
+    expect(wrapper.find('.of--is-dragging').exists()).toBe(true)
+
+    captured.delete(1)
+    columnsEl.dispatchEvent(
+      new PointerEvent('lostpointercapture', {
+        bubbles: true,
+        pointerId: 1
+      })
+    )
+    await nextTick()
+    expect(document.body.style.userSelect).toBe('')
+    expect(wrapper.find('.of--is-dragging').exists()).toBe(false)
+    expect(wrapper.emitted('column-moved')).toBeUndefined()
+
+    pointer(window, 'pointermove', 700, 80)
+    await nextTick()
+    expect(wrapper.find('.of--is-dragging').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   test('drops the gesture when the column list changes mid-drag', async () => {
     const wrapper = mountBoard()
     layout(wrapper, spread(3))
