@@ -14,7 +14,7 @@ export default defineConfig(({ command, mode }): any => {
         formats: ['es']
       },
       emptyOutDir: !dev,
-      rollupOptions: {
+      rolldownOptions: {
         external: ['vue'],
         output: {
           assetFileNames: 'oceanfront.[ext]'
