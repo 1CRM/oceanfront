@@ -3,7 +3,6 @@ import type { ColumnMovedEvent } from '../types'
 const COLUMN_DRAG_TOUCH_HOLD_MS = 200
 const COLUMN_DRAG_TOUCH_CANCEL_PX = 14
 const COLUMN_DRAG_MOUSE_SLOP_PX = 8
-const COLUMN_GAP = 16
 const COLUMN_DRAG_RELEASE_BUFFER_PX = 24
 const COLUMN_DRAG_GHOST_OFFSET_PX = 12
 const COLUMN_HEADER_SELECTOR = '.of-kanban-column-header'
@@ -32,6 +31,24 @@ export type ColumnDropTarget = {
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value))
 
+/** Gap between columns: explicit value, otherwise the space between the first pair. */
+function resolveColumnGap(boxes: readonly ColumnBox[], gap?: number): number {
+  if (typeof gap === 'number' && Number.isFinite(gap)) return Math.max(0, gap)
+  const visual = [...boxes].sort((a, b) => a.left - b.left || a.index - b.index)
+  for (let i = 1; i < visual.length; i++) {
+    const measured = visual[i].left - visual[i - 1].right
+    if (measured > 0) return measured
+  }
+  return 0
+}
+
+/** Horizontal gap from the columns element's computed style. */
+function readColumnGap(columnsEl: HTMLElement): number {
+  const style = getComputedStyle(columnsEl)
+  const gap = Number.parseFloat(style.columnGap || style.gap)
+  return Number.isFinite(gap) ? Math.max(0, gap) : 0
+}
+
 /** `toIndex` is the index after the moved item has been removed. */
 export function moveListItem<T>(
   items: readonly T[],
@@ -55,13 +72,14 @@ export function moveListItem<T>(
 
 /**
  * Drop line for a known destination index after the moved column is removed.
- * RTL places index 0 on the right.
+ * RTL places index 0 on the right. `gap` is the space between columns.
  */
 export function resolveColumnDropToIndex(
   boxes: readonly ColumnBox[],
   fromIndex: number,
   toIndex: number,
-  rtl = false
+  rtl = false,
+  gap?: number
 ): ColumnDropTarget | null {
   if (
     fromIndex < 0 ||
@@ -81,11 +99,12 @@ export function resolveColumnDropToIndex(
   const slot = rtl ? others.length - toIndex : toIndex
   if (slot < 0 || slot > others.length) return null
 
+  const columnGap = resolveColumnGap(boxes, gap)
   const anchorX =
     slot <= 0
-      ? others[0].left - COLUMN_GAP / 2
+      ? others[0].left - columnGap / 2
       : slot >= others.length
-        ? others[others.length - 1].right + COLUMN_GAP / 2
+        ? others[others.length - 1].right + columnGap / 2
         : (others[slot - 1].right + others[slot].left) / 2
 
   return { toIndex, anchorX }
@@ -96,7 +115,8 @@ export function resolveColumnDrop(
   clientX: number,
   boxes: readonly ColumnBox[],
   fromIndex: number,
-  rtl = false
+  rtl = false,
+  gap?: number
 ): ColumnDropTarget | null {
   if (
     !Number.isFinite(clientX) ||
@@ -125,11 +145,12 @@ export function resolveColumnDrop(
     return null
   }
 
+  const columnGap = resolveColumnGap(boxes, gap)
   const anchorX =
     slot <= 0
-      ? others[0].left - COLUMN_GAP / 2
+      ? others[0].left - columnGap / 2
       : slot >= others.length
-        ? others[others.length - 1].right + COLUMN_GAP / 2
+        ? others[others.length - 1].right + columnGap / 2
         : (others[slot - 1].right + others[slot].left) / 2
 
   return { toIndex, anchorX }
@@ -313,7 +334,13 @@ function resolveDrop(
   if (fromIndex < 0) return null
 
   const rtl = getComputedStyle(columnsEl).direction === 'rtl'
-  const target = resolveColumnDrop(clientX, boxes, fromIndex, rtl)
+  const target = resolveColumnDrop(
+    clientX,
+    boxes,
+    fromIndex,
+    rtl,
+    readColumnGap(columnsEl)
+  )
   if (!target) return null
 
   const columnsRect = columnsEl.getBoundingClientRect()
@@ -478,7 +505,8 @@ export function createColumnReorderController<T extends ColumnReorderColumn>(
       boxes,
       keyboard.fromIndex,
       keyboard.toIndex,
-      rtl
+      rtl,
+      readColumnGap(columnsEl)
     )
     if (!target) {
       setCss(cssVars.indicatorVisible, 'hidden')

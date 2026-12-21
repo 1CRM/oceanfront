@@ -263,6 +263,27 @@ describe('Kanban column reorder', () => {
     wrapper.unmount()
   })
 
+  test('places the start drop line from the computed column gap', async () => {
+    const wrapper = mountBoard()
+    const boxes = spread(3, 350, 24, 40)
+    layout(wrapper, boxes)
+    const columnsEl = wrapper.get('.of-kanban-columns').element as HTMLElement
+    columnsEl.style.columnGap = '24px'
+    columnsEl.getBoundingClientRect = () => rect(0, 1138, 0, 600)
+    const header = wrapper.findAll('.of-kanban-column-header')[2].element
+    pointer(header, 'pointerdown', boxes[2].left + 40, 80)
+    pointer(window, 'pointermove', boxes[2].left + 60, 80)
+    pointer(window, 'pointermove', 10, 80)
+    await nextTick()
+    expect(
+      wrapper
+        .get('.of-kanban-board')
+        .element.style.getPropertyValue('--of-kanban-column-indicator-x')
+    ).toBe(`${boxes[0].left - 12 - 1}px`)
+    pointer(window, 'pointerup', 10, 80)
+    wrapper.unmount()
+  })
+
   test('keeps the end drop line on the last column when columns overflow the box', async () => {
     const wrapper = mountBoard({ columns: manyColumns(5) })
     const scroll = 496

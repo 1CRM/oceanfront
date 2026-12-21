@@ -107,6 +107,20 @@ describe('resolveColumnDrop', () => {
     expect(orderAfter(3, 2, 0)).toEqual([2, 0, 1])
   })
 
+  test('offsets the first and last drop lines by half the given gap', () => {
+    const boxes = row(3, 350, 24)
+    expect(resolveColumnDrop(10, boxes, 1, false, 24)).toEqual({
+      toIndex: 0,
+      anchorX: boxes[0].left - 12
+    })
+    expect(
+      resolveColumnDrop(boxes[2].right + 20, boxes, 0, false, 24)?.anchorX
+    ).toBe(boxes[2].right + 12)
+    expect(resolveColumnDropToIndex(boxes, 2, 0, false, 24)?.anchorX).toBe(
+      boxes[0].left - 12
+    )
+  })
+
   test('places the drop line at the same anchors as a pointer drop to that index', () => {
     const boxes = row(3)
     expect(resolveColumnDropToIndex(boxes, 0, 2)).toEqual(
