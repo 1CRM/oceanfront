@@ -24,10 +24,11 @@ module.exports = {
       from: {
         orphan: true,
         pathNot: [
-          '(^|/).[^/]+.(js|cjs|mjs|ts|json)$', // dot files
-          '.d.ts$', // TypeScript declaration files
-          '(^|/)tsconfig.json$', // TypeScript config
-          '(^|/)(babel|webpack).config.(js|cjs|mjs|ts|json)$' // other configs
+          '(^|/)\\.[^/]+\\.(js|cjs|mjs|ts|json)$', // dot files
+          '\\.d\\.ts$', // TypeScript declaration files
+          '(^|/)tsconfig\\.json$', // TypeScript config
+          '(^|/)(babel|webpack)\\.config\\.(js|cjs|mjs|ts|json)$', // other configs
+          '\\.(spec|test)\\.(js|mjs|cjs|ts|ls|coffee|litcoffee|coffee\\.md)$' // test entry points
         ]
       },
       to: {}
@@ -131,7 +132,7 @@ module.exports = {
       severity: 'error',
       from: {},
       to: {
-        path: '.(spec|test).(js|mjs|cjs|ts|ls|coffee|litcoffee|coffee.md)$'
+        path: '\\.(spec|test)\\.(js|mjs|cjs|ts|ls|coffee|litcoffee|coffee\\.md)$'
       }
     },
     /*{
