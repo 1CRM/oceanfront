@@ -17,6 +17,7 @@
     "coverage": "turbo run coverage",
     "demo": "turbo run demo",
     "lint": "turbo run lint",
+    "cruise": "turbo run cruise",
     "test": "turbo run test"
   },
   "devDependencies": {

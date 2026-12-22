@@ -46,7 +46,7 @@ export default defineComponent({
       { special: 'header', text: 'Test select items' },
       'Option 1',
       { special: 'divider' },
-      'Option 2',
+      'Option 2'
     ]
     const timezones = [
       'Africa/Algiers',
@@ -422,7 +422,7 @@ export default defineComponent({
       'America/Paramaribo',
       'America/Port_of_Spain',
       'America/Montevideo',
-      'America/Caracas',
+      'America/Caracas'
     ]
     timezones.sort()
     const tzOpts = { items: [] as Record<string, any>[] }
@@ -444,10 +444,10 @@ export default defineComponent({
       (multi) => {
         tzValue.value = multi
           ? [tzValue.value as string]
-          : tzValue.value[0] ?? ''
+          : (tzValue.value[0] ?? '')
       }
     )
     return { sampleCode, testItems, tzOpts, tzValue, customProps }
-  },
+  }
 })
 </script>

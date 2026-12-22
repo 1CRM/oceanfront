@@ -101,14 +101,14 @@ export default defineComponent({
     const record = makeRecord({
       first: 'Bob',
       last: 'Terwilliger',
-      salutation: 'Mr',
+      salutation: 'Mr'
     })
     const sampleCode = ``
     return {
       record,
-      sampleCode,
+      sampleCode
     }
-  },
+  }
 })
 </script>
 

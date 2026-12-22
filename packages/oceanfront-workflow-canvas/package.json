@@ -11,11 +11,15 @@
       "import": "./dist/oceanfront-workflow-canvas.mjs",
       "default": "./dist/oceanfront-workflow-canvas.mjs"
     },
-    "./css": "./dist/oceanfront-workflow-canvas.css"
+    "./css": {
+      "types": "./css.d.ts",
+      "default": "./dist/oceanfront-workflow-canvas.css"
+    }
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "css.d.ts"
   ],
   "scripts": {
     "build": "vite build && vue-tsc -p tsconfig.build.json --declaration --emitDeclarationOnly && api-extractor run --local && rm -rf dist-types",
@@ -25,6 +29,7 @@
     "coverage": "vitest run --coverage",
     "demo": "vite build -m development --watch",
     "lint": "eslint src --ext .ts,.vue",
+    "cruise": "depcruise src --config ../../.dependency-cruiser.js",
     "test": "vitest --watch=false"
   },
   "peerDependencies": {
@@ -36,11 +41,11 @@
     "@microsoft/api-extractor": "^7.60.1",
     "@typescript-eslint/eslint-plugin": "^8.71.0",
     "@typescript-eslint/parser": "^8.71.0",
-    "@typescript/native": "npm:typescript@~7.0.2",
     "@vitejs/plugin-vue": "~6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/compiler-dom": "~3.5.43",
     "@vue/test-utils": "^2.5.1",
+    "dependency-cruiser": "^18.5.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",

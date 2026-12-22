@@ -112,7 +112,7 @@ const statusList = [
   'dead',
   'neutral',
   'invert',
-  'primary',
+  'primary'
 ]
 
 import { defineComponent, reactive } from 'vue'
@@ -132,14 +132,14 @@ const densities = ['default', '0', '1', '2', '3']
 export default defineComponent({
   setup() {
     const params = reactive({
-      density: 'default',
+      density: 'default'
     })
     return {
       statusList,
       sampleCode,
       densities,
-      params,
+      params
     }
-  },
+  }
 })
 </script>

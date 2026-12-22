@@ -20,6 +20,9 @@
     "coverage": {},
     "test": {},
     "lint": {},
+    "cruise": {
+      "dependsOn": ["^build"]
+    },
     "demo": {
       "cache": false,
       "persistent": true,

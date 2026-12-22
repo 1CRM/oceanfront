@@ -18,7 +18,7 @@ import {
   provideFieldRender
 } from '../lib/fields'
 import OfOptionList from '../components/OptionList.vue'
-import { TextFormatter, useFormats } from '../lib/formats'
+import { TextFormatter, TextFormatterProp, useFormats } from '../lib/formats'
 import { focusManage, removeEmpty, throttle } from '../lib/util'
 import { useItems } from '../lib/items'
 
@@ -82,7 +82,7 @@ export const OfTextField = defineComponent({
     const formatMgr = useFormats(config)
     const formatter = computed(() => {
       return formatMgr.getTextFormatter(
-        props.type || props.inputType,
+        (props.type || props.inputType) as TextFormatterProp | undefined,
         props.formatOptions,
         fieldCtx.name,
         props.record

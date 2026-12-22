@@ -6,21 +6,10 @@
     "importHelpers": true,
     "isolatedModules": true,
     "moduleResolution": "bundler",
-    "esModuleInterop": true,
     "sourceMap": true,
-    "types": [],
-    "lib": [
-      "esnext",
-      "dom",
-      "dom.iterable"
-    ]
+    "types": ["vite/client"],
+    "lib": ["esnext", "dom", "dom.iterable"]
   },
-  "include": [
-    "src/**/*.ts",
-    "tests/**/*.ts",
-    "src/**/*.vue"
-  ],
-  "exclude": [
-    "node_modules"
-  ]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "src/**/*.vue"],
+  "exclude": ["node_modules"]
 }

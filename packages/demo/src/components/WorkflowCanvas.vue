@@ -101,7 +101,8 @@ const kinds = computed<WorkflowKinds>(() => ({
 
 const setMaxGroupDepth = (event: Event) => {
   const value = (event.target as HTMLInputElement).value
-  maxGroupDepth.value = value === '' ? null : Math.max(0, Math.trunc(Number(value)))
+  maxGroupDepth.value =
+    value === '' ? null : Math.max(0, Math.trunc(Number(value)))
 }
 
 const operators = [

@@ -13,7 +13,7 @@ createApp(App)
     config: () => {
       showMissingIcons()
       registerFieldType('minutes', MinutesField)
-    },
+    }
   })
   .use(demo)
   .use(router)

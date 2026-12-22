@@ -8,5 +8,5 @@ export const demo = {
     vm.component('OfDemoField', OfDemoField)
     vm.component('OfHighlight', OfHighlight)
     vm.component('OfHtmlEditor', OfHtmlEditor)
-  },
+  }
 }

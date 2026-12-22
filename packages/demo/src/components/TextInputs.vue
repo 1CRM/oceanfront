@@ -36,7 +36,7 @@
         />
         <of-text-field
           :model-value="withItemsVal"
-          @update:modelValue="upd"
+          @update:model-value="upd"
           style="width: 10em"
           frame="none"
           :items="items"
