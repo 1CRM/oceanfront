@@ -11,7 +11,7 @@
           v-model="colorValue"
           v-bind="{
             ...props,
-            ...customProps,
+            ...customProps
           }"
         />
       </template>
@@ -43,6 +43,6 @@ export default defineComponent({
 />`
 
     return { sampleCode, colorValue, customProps, colorModeOptions }
-  },
+  }
 })
 </script>

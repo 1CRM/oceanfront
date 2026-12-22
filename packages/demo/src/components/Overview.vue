@@ -47,7 +47,7 @@
 import { defineComponent } from 'vue'
 
 export default defineComponent({
-  name: 'DemoOverview',
+  name: 'DemoOverview'
 })
 </script>
 

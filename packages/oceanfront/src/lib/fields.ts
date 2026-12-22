@@ -201,7 +201,9 @@ export const BaseFieldProps = {
   block: { type: Boolean, default: true },
   width: { type: [Number, String], default: undefined },
   // style
-  type: String,
+  type: [String, Function, Object] as PropType<
+    string | ((...args: any[]) => unknown) | Record<string, any>
+  >,
   variant: String,
   tint: String,
   context: String,

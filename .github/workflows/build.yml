@@ -36,6 +36,9 @@ jobs:
           OF_DEMO_ROOT_PATH: "/oceanfront/"
         run: yarn run build
 
+      - name: Run dependency-cruiser
+        run: yarn run cruise
+
       - name: Run unit tests
         run: yarn run test
 

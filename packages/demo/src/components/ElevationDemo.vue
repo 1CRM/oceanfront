@@ -23,9 +23,9 @@ export default defineComponent({
     const elevations = ['1', '2', '3', '4', '5']
     return {
       elevations,
-      sampleCode,
+      sampleCode
     }
-  },
+  }
 })
 </script>
 

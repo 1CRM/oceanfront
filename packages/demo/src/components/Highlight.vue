@@ -1,5 +1,6 @@
 <template>
   <div class="of-code of--highlight">
+    <!-- eslint-disable-next-line vue/no-v-html -->
     <div class="hljs" v-html="result"></div>
   </div>
 </template>

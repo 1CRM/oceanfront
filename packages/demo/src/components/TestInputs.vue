@@ -389,7 +389,7 @@
           </button>
         </div>
         <div class="demo-inline">
-          <button type="button" class="input-button" disabled="1">
+          <button type="button" class="input-button" disabled>
             <span class="input-label">Disabled button</span>
           </button>
         </div>
@@ -740,7 +740,7 @@
               type="button"
               title="Start"
               class="input-button nav-button"
-              disabled="disabled"
+              disabled
             >
               <i class="input-icon icon-nav-first off"></i>
             </button>
@@ -748,7 +748,7 @@
               type="button"
               title="Previous"
               class="input-button nav-button"
-              disabled="disabled"
+              disabled
             >
               <i class="input-icon icon-nav-previous off"></i>
             </button>

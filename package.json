@@ -17,6 +17,7 @@
     "coverage": "turbo run coverage",
     "demo": "turbo run demo",
     "lint": "turbo run lint",
+    "cruise": "turbo run cruise",
     "test": "turbo run test"
   },
   "devDependencies": {
@@ -25,6 +26,7 @@
   "resolutions": {
     "vue": "~3.5.43",
     "glob": "^14.0.6",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "semver@~7.7.4": "7.8.6"
   }
 }

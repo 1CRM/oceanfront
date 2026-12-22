@@ -35,8 +35,8 @@ export default defineComponent({
     return {
       sampleCode,
       sliderValue,
-      sliderMax,
+      sliderMax
     }
-  },
+  }
 })
 </script>

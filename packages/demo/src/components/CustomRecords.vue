@@ -88,9 +88,9 @@ import {
   watchEffect
 } from 'vue'
 
-class CustomRecord<T extends object = Record<string, any>>
-  implements FormRecord
-{
+class CustomRecord<
+  T extends object = Record<string, any>
+> implements FormRecord {
   _initial: Ref<Readonly<T>>
   _rules: Ref<((value: T) => boolean)[]>
   _state: Ref<FieldRecordState>
@@ -165,6 +165,12 @@ class CustomRecord<T extends object = Record<string, any>>
 
   reset() {
     this.value = this._initial.value
+  }
+
+  /** Snapshot current values as the new initial baseline. */
+  reinit() {
+    const current = toRaw(this.value || {}) as T
+    this._initial.value = Object.assign({}, current)
   }
 
   get updated(): boolean {

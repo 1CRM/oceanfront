@@ -29,6 +29,6 @@ export default defineComponent({
 />`
 
     return { sampleCode }
-  },
+  }
 })
 </script>

@@ -50,8 +50,7 @@ export default defineComponent({
       onChange: (evt: Event) => {
         if (!record.value) return
         const target = evt.target as
-          | (HTMLInputElement | HTMLTextAreaElement)
-          | null
+          (HTMLInputElement | HTMLTextAreaElement) | null
         if (!target) return
         const val = target.value
         let hm = parseInt(val)

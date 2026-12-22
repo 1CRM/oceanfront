@@ -111,7 +111,7 @@ export default defineComponent({
       { text: 'd/m/Y', value: 'd/m/Y' },
       { text: 'Y.m.d', value: 'Y.m.d' },
       { text: 'd.m.Y', value: 'd.m.Y' },
-      { text: 'm.d.Y', value: 'm.d.Y' },
+      { text: 'm.d.Y', value: 'm.d.Y' }
     ]
 
     const timeFormat = ref('')
@@ -126,7 +126,7 @@ export default defineComponent({
       { text: 'h.ia', value: 'h.ia' },
       { text: 'h.i a', value: 'h.i a' },
       { text: 'h.iA', value: 'h.iA' },
-      { text: 'h.i A', value: 'h.i A' },
+      { text: 'h.i A', value: 'h.i A' }
     ]
 
     const locale = ref('')
@@ -135,7 +135,7 @@ export default defineComponent({
       { text: 'en-CA', value: 'en-CA' },
       { text: 'de-CH', value: 'de-CH' },
       { text: 'de-DE', value: 'de-DE' },
-      { text: 'fr-FR', value: 'fr-FR' },
+      { text: 'fr-FR', value: 'fr-FR' }
     ]
 
     const timezones = [
@@ -512,7 +512,7 @@ export default defineComponent({
       'America/Paramaribo',
       'America/Port_of_Spain',
       'America/Montevideo',
-      'America/Caracas',
+      'America/Caracas'
     ]
     timezones.sort()
     const tzOpts = { items: [] as Record<string, any>[] }
@@ -542,8 +542,8 @@ export default defineComponent({
       locale,
       tzOpts,
       timeZone,
-      customProps,
+      customProps
     }
-  },
+  }
 })
 </script>
