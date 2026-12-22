@@ -208,14 +208,14 @@ describe('Kanban column reorder', () => {
     )
     expect(wrapper.get('.of-kanban-column-drag-ghost').text()).toBe('Alpha')
     expect(
-      wrapper
-        .get('.of-kanban-board')
-        .element.style.getPropertyValue('--of-kanban-column-indicator-visible')
+      (
+        wrapper.get('.of-kanban-board').element as HTMLElement
+      ).style.getPropertyValue('--of-kanban-column-indicator-visible')
     ).toBe('visible')
     expect(
-      wrapper
-        .get('.of-kanban-board')
-        .element.style.getPropertyValue('--of-kanban-column-indicator-x')
+      (
+        wrapper.get('.of-kanban-board').element as HTMLElement
+      ).style.getPropertyValue('--of-kanban-column-indicator-x')
     ).toBe('723px')
 
     pointer(window, 'pointermove', 1000, 80)
@@ -287,7 +287,7 @@ describe('Kanban column reorder', () => {
     pointer(window, 'pointermove', 820, 80)
     pointer(window, 'pointermove', 10, 80)
     await nextTick()
-    const board = wrapper.get('.of-kanban-board').element
+    const board = wrapper.get('.of-kanban-board').element as HTMLElement
     expect(board.style.getPropertyValue('--of-kanban-column-indicator-x')).toBe(
       '1px'
     )
@@ -299,7 +299,15 @@ describe('Kanban column reorder', () => {
   })
 
   test('places the start drop line from the computed column gap', async () => {
-    const wrapper = mountBoard()
+    const wrapper = mount(KanbanBoard, {
+      attachTo: document.body,
+      props: {
+        id: 'column-reorder-spec',
+        columns: columns(),
+        disableInternalFilters: true,
+        columnsDraggable: true
+      }
+    })
     const boxes = spread(3, 350, 24, 40)
     layout(wrapper, boxes)
     const columnsEl = wrapper.get('.of-kanban-columns').element as HTMLElement
@@ -311,9 +319,9 @@ describe('Kanban column reorder', () => {
     pointer(window, 'pointermove', 10, 80)
     await nextTick()
     expect(
-      wrapper
-        .get('.of-kanban-board')
-        .element.style.getPropertyValue('--of-kanban-column-indicator-x')
+      (
+        wrapper.get('.of-kanban-board').element as HTMLElement
+      ).style.getPropertyValue('--of-kanban-column-indicator-x')
     ).toBe(`${boxes[0].left - 12 - 1}px`)
     pointer(window, 'pointerup', 10, 80)
     wrapper.unmount()
@@ -975,9 +983,9 @@ describe('Kanban column reorder', () => {
     await title.trigger('keydown', { key: 'ArrowRight' })
     await nextTick()
     expect(
-      wrapper
-        .get('.of-kanban-board')
-        .element.style.getPropertyValue('--of-kanban-column-indicator-visible')
+      (
+        wrapper.get('.of-kanban-board').element as HTMLElement
+      ).style.getPropertyValue('--of-kanban-column-indicator-visible')
     ).toBe('visible')
     await title.trigger('keydown', { key: ' ' })
     await nextTick()
